@@ -11,9 +11,9 @@ jobs:
       - name: Enable RDP and create user
         shell: powershell
         run: |
-          $Password = ConvertTo-SecureString "initpasss" -AsPlainText -Force
-          New-LocalUser -Name "win-init" -Password $Password -FullName "RDP User" -AccountNeverExpires
-          Add-LocalGroupMember -Group "Administrators" -Member "rdpuser"
+          $Password = ConvertTo-SecureString "initPass18@" -AsPlainText -Force
+          New-LocalUser -Name "win-init" -Password $Password -FullName "Win Init" -AccountNeverExpires
+          Add-LocalGroupMember -Group "Administrators" -Member "win-init"
           
           Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
           Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
