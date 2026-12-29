@@ -1,4 +1,4 @@
-name: windows runner
+name: windows rdp
 
 on:
   workflow_dispatch:
@@ -6,10 +6,21 @@ on:
 jobs:
   windows:
     runs-on: windows-latest
+    timeout-minutes: 360
     steps:
-      - name: system information
-        run: |
-          systeminfo
-          Get-CimInstance Win32_VideoController
-          Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion
+      - name: Enable RDP and create user
         shell: powershell
+        run: |
+          $Password = ConvertTo-SecureString "RunnerPass123!" -AsPlainText -Force
+          New-LocalUser -Name "rdpuser" -Password $Password -FullName "RDP User" -AccountNeverExpires
+          Add-LocalGroupMember -Group "Administrators" -Member "rdpuser"
+          
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name "UserAuthentication" -Value 1
+
+      - name: Start Cloudflare Tunnel
+        shell: powershell
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe" -OutFile "cloudflared.exe"
+          .\cloudflared.exe tunnel --url tcp://localhost:3389
