@@ -14,12 +14,29 @@ jobs:
           $Password = ConvertTo-SecureString "bitPass18@" -AsPlainText -Force
           New-LocalUser -Name "win-init" -Password $Password -FullName "Win Init" -AccountNeverExpires
           Add-LocalGroupMember -Group "Administrators" -Member "win-init"
-          
+
           Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
           Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
           Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name "UserAuthentication" -Value 1
 
-      - name: Start Cloudflare Tunnel
+          # Enable window animations by default
+          Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop\WindowMetrics' -Name "MinAnimate" -Value "1"
+          Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects' -Name "VisualFXSetting" -Value 1
+
+      - name: Install & Start Chrome Remote Desktop
+        shell: powershell
+        run: |
+          Invoke-WebRequest -Uri "https://dl.google.com/edgedl/chrome-remote-desktop/chromeremotedesktophost.msi" -OutFile "crd.msi"
+          Start-Process msiexec.exe -ArgumentList "/i crd.msi /quiet /norestart" -Wait
+
+          # Set CRD_CODE in GitHub Repo Settings -> Secrets and variables -> Actions
+          & "${env:ProgramFiles(x86)}\Google\Chrome Remote Desktop\CurrentVersion\remoting_start_host.exe" `
+            --code="${{ secrets.CRD_CODE }}" `
+            --redirect-url="https://remotedesktop.google.com/_/oauthredirect" `
+            --name="github-win2025" `
+            --pin="123456"
+
+      - name: Start Cloudflare Tunnel (keeps runner alive)
         shell: powershell
         run: |
           Invoke-WebRequest -Uri "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe" -OutFile "cloudflared.exe"
