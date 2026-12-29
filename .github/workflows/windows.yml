@@ -1,0 +1,15 @@
+name: windows runner
+
+on:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: system information
+        run: |
+          systeminfo
+          Get-CimInstance Win32_VideoController
+          Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion
+        shell: powershell
